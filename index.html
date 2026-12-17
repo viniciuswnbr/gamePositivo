@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CotocoPositivo Simulator — Gestão 3D de Bem-Estar</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- TOPBAR -->
+    <header id="topbar">
+      <div class="top-left">
+        <div class="brand">
+          <span class="brand-badge">✨</span>
+          <div>
+            <h1>CotocoPositivo Simulator</h1>
+            <span class="brand-tag">@cotocopositivo • 3D</span>
+          </div>
+        </div>
+
+        <button id="btn-pause" class="top-btn pause-btn">⏸ Pausar</button>
+
+        <div class="speed-group" title="Velocidade da simulação">
+          <button class="speed-btn active" data-speed="1">1x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+          <button class="speed-btn" data-speed="4">4x</button>
+          <button class="speed-btn" data-speed="6">6x</button>
+        </div>
+      </div>
+
+      <div class="top-stats">
+        <div class="stat-chip clock" id="hud-clock">📅 Dia 1 • 08:00</div>
+        <div class="stat-chip level" id="hud-level">🏢 Nível 1 • Salinha Comercial</div>
+        <div class="stat-chip money" id="hud-money">💰 2.500,00 $</div>
+        <div class="stat-chip cured" id="hud-cured">💚 0 curados</div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-cam-left" class="icon-btn" title="Girar câmera à esquerda (Q)">↺</button>
+        <button id="btn-cam-reset" class="icon-btn" title="Centralizar planta">🎯</button>
+        <button id="btn-cam-right" class="icon-btn" title="Girar câmera à direita (E)">↻</button>
+        <button id="btn-mute" class="icon-btn" title="Ligar/Desligar som">🔊</button>
+      </div>
+    </header>
+
+    <!-- CORPO PRINCIPAL EM 3 COLUNAS -->
+    <main id="workspace">
+      <!-- PAINEL ESQUERDO: TRIAGEM + BANNER + GESTÃO CONTEXTUAL DA SALA -->
+      <aside id="left-panel" class="side-panel">
+        <!-- Card de Triagem (não-bloqueante) -->
+        <section class="panel-card triage-card">
+          <div class="card-head">
+            <h2>🌻 Triagem</h2>
+            <label class="toggle-wrap" title="Ativar/Desativar Triagem Automática por IA (80% de acerto)">
+              <input type="checkbox" id="chk-auto-triage" />
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">IA Auto</span>
+            </label>
+          </div>
+          <div id="triage-content"></div>
+        </section>
+
+        <!-- Banner Educativo Temporário (10s) -->
+        <section id="edu-banner" class="edu-banner hidden"></section>
+
+        <!-- Gestão Exclusiva da Sala Clicada -->
+        <section class="panel-card room-card">
+          <div class="card-head">
+            <h2 id="room-panel-title">🏛️ Gestão de Sala</h2>
+          </div>
+          <div id="room-panel-body">
+            <div class="empty-hint">
+              Clique em qualquer <strong>sala azul</strong> no mapa 3D para contratar especialistas e instalar itens exclusivos, ou clique em uma <strong>sala vermelha</strong> para desbloquear novos espaços!
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- VIEWPORT 3D CENTRAL (AUTO-FIT) -->
+      <section id="center-stage">
+        <div id="canvas-container"></div>
+        <div id="world-overlay"></div>
+        <div class="stage-legend">
+          <span><i class="dot red"></i> Sala Bloqueada (clique p/ comprar)</span>
+          <span><i class="dot blue"></i> Sala Ativa (clique p/ gerenciar)</span>
+          <span>🖱️ Dir. arrastar • 🎡 Zoom • <b>Q/E</b> Girar</span>
+        </div>
+      </section>
+
+      <!-- PAINEL DIREITO: FEED | DEPOIMENTOS | GUIA DE NÍVEL -->
+      <aside id="right-panel" class="side-panel">
+        <div class="right-tabs">
+          <button class="rtab active" data-rtab="feed">📋 Feed</button>
+          <button class="rtab" data-rtab="testimonials">💬 Depoimentos</button>
+          <button class="rtab" data-rtab="guide">🚀 Nível</button>
+        </div>
+        <div id="right-tab-content" class="right-tab-content"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODAL GENÉRICO DE CONFIRMAÇÃO (COMPRAR SALA / CONTRATAR ESPECIALISTA) -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-icon" id="modal-icon">🏗️</div>
+      <h3 id="modal-title">Confirmar ação</h3>
+      <p id="modal-desc" class="modal-desc"></p>
+      <div id="modal-meta" class="modal-meta"></div>
+      <div class="modal-buttons">
+        <button id="btn-modal-cancel" class="btn-ghost">Cancelar</button>
+        <button id="btn-modal-confirm" class="btn-confirm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE MARCO DE CURAS -->
+  <div id="milestone-modal" class="modal-backdrop hidden">
+    <div class="modal-box milestone-box">
+      <div class="modal-icon">🏆</div>
+      <h3 id="ms-title">Marco Alcançado!</h3>
+      <p class="modal-desc">O impacto positivo do ecossistema <strong>@cotocopositivo</strong> está crescendo!</p>
+      <div id="ms-bonus" class="milestone-bonus">+1.000,00 $</div>
+      <button id="btn-ms-close" class="btn-confirm full">Continuar transformando vidas! ✨</button>
+    </div>
+  </div>
+
+  <!-- Scripts (100% client-side, zero bundler) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pathfinding.js"></script>
+  <script src="js/meshes.js"></script>
+  <script src="js/engine3d.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
